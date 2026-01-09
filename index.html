@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FATE Dice Roller</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #222;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            user-select: none;
+        }
+
+        /* Total Score Display */
+        #total-display {
+            font-size: 5rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            transition: color 0.3s ease;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            min-height: 1.2em;
+        }
+
+        /* 2x2 Dice Grid */
+        .dice-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .die {
+            width: 80px;
+            height: 80px;
+            background-color: #eee;
+            color: #333;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.5rem;
+            font-weight: bold;
+            box-shadow: inset -2px -2px 5px rgba(0,0,0,0.2), 3px 3px 5px rgba(0,0,0,0.5);
+            line-height: 0;
+            padding-bottom: 6px;
+            box-sizing: border-box;
+        }
+        
+        /* Dice Face Colors */
+        .face-plus { color: #27ae60; }
+        .face-minus { color: #c0392b; }
+
+        /* Roll Button */
+        #roll-btn {
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #2980b9;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        #roll-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #2980b9;
+        }
+        
+        #roll-btn:disabled {
+            background-color: #555;
+            box-shadow: none;
+            cursor: default;
+            transform: translateY(4px);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="total-display">0</div>
+
+    <div class="dice-container">
+        <div class="die" id="die-0">&nbsp;</div>
+        <div class="die" id="die-1">&nbsp;</div>
+        <div class="die" id="die-2">&nbsp;</div>
+        <div class="die" id="die-3">&nbsp;</div>
+    </div>
+
+    <button id="roll-btn">ROLL</button>
+
+    <script>
+        // --- Configuration ---
+        const faces = [
+            '<span class="face-plus">+</span>', 
+            '<span class="face-minus">-</span>', 
+            '&nbsp;'
+        ];
+        
+        const faceValues = { 
+            '<span class="face-plus">+</span>': 1, 
+            '<span class="face-minus">-</span>': -1, 
+            '&nbsp;': 0 
+        };
+        
+        const audioFiles = ['roll1.mp3', 'roll2.mp3', 'roll3.mp3', 'roll4.mp3'];
+
+        // --- DOM Elements ---
+        const diceElements = [
+            document.getElementById('die-0'),
+            document.getElementById('die-1'),
+            document.getElementById('die-2'),
+            document.getElementById('die-3')
+        ];
+        const totalDisplay = document.getElementById('total-display');
+        const rollBtn = document.getElementById('roll-btn');
+
+        // --- State ---
+        let isRolling = false;
+        // We use this array to store the active Timeout IDs so we can stop them individually
+        let tumbleTimeouts = [null, null, null, null]; 
+
+        // --- Helper Functions ---
+        function getRandomFace() {
+            return faces[Math.floor(Math.random() * faces.length)];
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function updateTotalColor(total) {
+            const maxVal = 4;
+            const ratio = Math.abs(total) / maxVal;
+            const wash = Math.round(255 * (1 - ratio));
+
+            if (total > 0) {
+                totalDisplay.style.color = `rgb(${wash}, 255, ${wash})`;
+                totalDisplay.innerText = `+${total}`;
+            } else if (total < 0) {
+                totalDisplay.style.color = `rgb(255, ${wash}, ${wash})`;
+                totalDisplay.innerText = `${total}`;
+            } else {
+                totalDisplay.style.color = 'rgb(255, 255, 255)';
+                totalDisplay.innerText = '0';
+            }
+        }
+
+        function playRollSound() {
+            const randomSound = audioFiles[Math.floor(Math.random() * audioFiles.length)];
+            const audio = new Audio(randomSound);
+            audio.volume = 0.5;
+            audio.play().catch(e => console.log("Audio play failed:", e));
+        }
+
+        // --- Recursive Tumble Function ---
+        // This function sets a face, then calls itself again after a random delay
+        function startRandomTumble(dieIndex) {
+            const die = diceElements[dieIndex];
+            
+            // Set random face
+            die.innerHTML = getRandomFace();
+
+            // Calculate random delay between 20ms and 70ms
+            const randomDelay = Math.floor(Math.random() * 40) + 50;
+
+            // Schedule the next tumble and store ID so we can cancel it later
+            tumbleTimeouts[dieIndex] = setTimeout(() => {
+                startRandomTumble(dieIndex);
+            }, randomDelay);
+        }
+
+        // --- Main Logic ---
+        rollBtn.addEventListener('click', () => {
+            if (isRolling) return;
+            isRolling = true;
+            rollBtn.disabled = true;
+
+            playRollSound();
+
+            // Start independent random loops for all 4 dice
+            diceElements.forEach((die, index) => {
+                startRandomTumble(index);
+            });
+
+            const stopOrder = shuffleArray([0, 1, 2, 3]);
+            const finalResults = [0, 0, 0, 0];
+            let stoppedCount = 0;
+
+            stopOrder.forEach((dieIndex, orderIndex) => {
+                const delay = 330 + (orderIndex * 120);
+
+                setTimeout(() => {
+                    // Stop the specific random loop for this die
+                    clearTimeout(tumbleTimeouts[dieIndex]);
+                    
+                    const finalFace = getRandomFace();
+                    diceElements[dieIndex].innerHTML = finalFace;
+                    finalResults[dieIndex] = faceValues[finalFace];
+                    
+                    stoppedCount++;
+
+                    if (stoppedCount === 4) {
+                        const total = finalResults.reduce((a, b) => a + b, 0);
+                        updateTotalColor(total);
+                        isRolling = false;
+                        rollBtn.disabled = false;
+                    }
+                }, delay);
+            });
+        });
+    </script>
+</body>
+</html>
