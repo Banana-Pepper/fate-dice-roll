@@ -16,7 +16,6 @@
             height: 100vh;
             margin: 0;
             user-select: none;
-            -webkit-tap-highlight-color: transparent; /* Removes blue tap box on mobile */
         }
 
         /* Total Score Display */
@@ -69,7 +68,6 @@
             cursor: pointer;
             box-shadow: 0 4px 0 #2980b9;
             transition: transform 0.1s, box-shadow 0.1s;
-            touch-action: manipulation; /* Improves touch response */
         }
 
         #roll-btn:active {
@@ -96,7 +94,7 @@
         <div class="die" id="die-3">&nbsp;</div>
     </div>
 
-    <button id="roll-btn">HOLD TO ROLL</button>
+    <button id="roll-btn">ROLL</button>
 
     <script>
         // --- Configuration ---
@@ -125,8 +123,8 @@
         const rollBtn = document.getElementById('roll-btn');
 
         // --- State ---
-        let isRolling = false; // Is the user holding the button?
-        let isSettling = false; // Are the dice currently doing their stopping animation?
+        let isRolling = false;
+        // We use this array to store the active Timeout IDs so we can stop them individually
         let tumbleTimeouts = [null, null, null, null]; 
 
         // --- Helper Functions ---
@@ -167,63 +165,44 @@
         }
 
         // --- Recursive Tumble Function ---
+        // This function sets a face, then calls itself again after a random delay
         function startRandomTumble(dieIndex) {
-            // If we are stopping, do not schedule next tumble
-            if (!isRolling) return; 
-
             const die = diceElements[dieIndex];
+            
+            // Set random face
             die.innerHTML = getRandomFace();
 
-            // Random delay between 20ms and 70ms
+            // Calculate random delay between 20ms and 70ms
             const randomDelay = Math.floor(Math.random() * 50) + 20;
 
+            // Schedule the next tumble and store ID so we can cancel it later
             tumbleTimeouts[dieIndex] = setTimeout(() => {
                 startRandomTumble(dieIndex);
             }, randomDelay);
         }
 
-        // --- Interaction Logic ---
-
-        // 1. START ROLLING (Mouse Down / Touch Start)
-        function startRoll(e) {
-            if (e.type === 'touchstart') e.preventDefault(); // Prevent ghost clicks
-            
-            if (isSettling) return; // Wait until previous roll finishes stopping
-            if (isRolling) return; // Already rolling
-
+        // --- Main Logic ---
+        rollBtn.addEventListener('click', () => {
+            if (isRolling) return;
             isRolling = true;
-            rollBtn.innerText = "RELEASE!";
-            totalDisplay.style.color = "#888"; // Gray out score while rolling
-
-            // Start tumbling all dice
-            diceElements.forEach((_, index) => {
-                // Clear any existing timeouts just in case
-                clearTimeout(tumbleTimeouts[index]);
-                startRandomTumble(index);
-            });
-        }
-
-        // 2. STOP ROLLING (Mouse Up / Touch End)
-        function stopRoll() {
-            if (!isRolling) return; // Ignore if we weren't rolling
-            
-            isRolling = false;
-            isSettling = true; // Lock the button until animation finishes
             rollBtn.disabled = true;
-            rollBtn.innerText = "...";
 
             playRollSound();
+
+            // Start independent random loops for all 4 dice
+            diceElements.forEach((die, index) => {
+                startRandomTumble(index);
+            });
 
             const stopOrder = shuffleArray([0, 1, 2, 3]);
             const finalResults = [0, 0, 0, 0];
             let stoppedCount = 0;
 
             stopOrder.forEach((dieIndex, orderIndex) => {
-                // Delay: First stops at 300ms, next 400ms, etc.
                 const delay = 300 + (orderIndex * 100);
 
                 setTimeout(() => {
-                    // Stop the specific random loop
+                    // Stop the specific random loop for this die
                     clearTimeout(tumbleTimeouts[dieIndex]);
                     
                     const finalFace = getRandomFace();
@@ -232,28 +211,15 @@
                     
                     stoppedCount++;
 
-                    // All dice stopped
                     if (stoppedCount === 4) {
                         const total = finalResults.reduce((a, b) => a + b, 0);
                         updateTotalColor(total);
-                        isSettling = false;
+                        isRolling = false;
                         rollBtn.disabled = false;
-                        rollBtn.innerText = "HOLD TO ROLL";
                     }
                 }, delay);
             });
-        }
-
-        // --- Event Listeners ---
-        
-        // Start on button interaction
-        rollBtn.addEventListener('mousedown', startRoll);
-        rollBtn.addEventListener('touchstart', startRoll, { passive: false });
-
-        // Stop on GLOBAL release (allows dragging off button)
-        document.addEventListener('mouseup', stopRoll);
-        document.addEventListener('touchend', stopRoll);
-
+        });
     </script>
 </body>
 </html>
