@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FATE Dice Roller</title>
+    <title>3D FATE Dice Roller</title>
     <style>
         body {
             font-family: 'Arial', sans-serif;
@@ -16,70 +16,100 @@
             height: 100vh;
             margin: 0;
             user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            overflow: hidden;
         }
 
-        /* Total Score Display */
         #total-display {
             font-size: 5rem;
             font-weight: bold;
-            margin-bottom: 20px;
+            margin-bottom: 50px;
             transition: color 0.3s ease;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            text-shadow: 0 4px 10px rgba(0,0,0,0.5);
             min-height: 1.2em;
+            z-index: 10;
         }
 
-        /* 2x2 Dice Grid */
         .dice-container {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 15px;
-            margin-bottom: 30px;
+            gap: 40px;
+            margin-bottom: 60px;
+            perspective: 1000px;
         }
 
-        .die {
+        .scene {
             width: 80px;
             height: 80px;
-            background-color: #eee;
-            color: #333;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 3.5rem;
-            font-weight: bold;
-            box-shadow: inset -2px -2px 5px rgba(0,0,0,0.2), 3px 3px 5px rgba(0,0,0,0.5);
-            line-height: 0;
-            padding-bottom: 6px;
-            box-sizing: border-box;
+            perspective: 600px;
         }
-        
-        /* Dice Face Colors */
+
+        .cube {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transform: translateZ(-40px);
+            will-change: transform; 
+        }
+
+        .cube__face {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            border: 4px solid rgba(0,0,0,0.1);
+            line-height: 72px;
+            font-size: 50px;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            background: #f0f0f0;
+            box-sizing: border-box;
+            /* CHANGED: Reduced border-radius for sharper corners */
+            border-radius: 4px; 
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
+            backface-visibility: hidden; 
+        }
+
         .face-plus { color: #27ae60; }
         .face-minus { color: #c0392b; }
+        .face-blank { color: transparent; }
 
-        /* Roll Button */
+        .cube__face--front  { transform: rotateY(  0deg) translateZ(40px); }
+        .cube__face--right  { transform: rotateY( 90deg) translateZ(40px); }
+        .cube__face--back   { transform: rotateY(180deg) translateZ(40px); }
+        .cube__face--left   { transform: rotateY(-90deg) translateZ(40px); }
+        .cube__face--top    { transform: rotateX( 90deg) translateZ(40px); }
+        .cube__face--bottom { transform: rotateX(-90deg) translateZ(40px); }
+
         #roll-btn {
-            padding: 15px 40px;
+            padding: 20px 60px;
             font-size: 1.5rem;
             background-color: #3498db;
             color: white;
             border: none;
-            border-radius: 8px;
+            border-radius: 50px;
             cursor: pointer;
-            box-shadow: 0 4px 0 #2980b9;
+            box-shadow: 0 6px 0 #2980b9, 0 15px 20px rgba(0,0,0,0.3);
             transition: transform 0.1s, box-shadow 0.1s;
+            touch-action: manipulation;
+            z-index: 100;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
         }
 
         #roll-btn:active {
-            transform: translateY(4px);
-            box-shadow: 0 0 0 #2980b9;
+            transform: translateY(6px);
+            box-shadow: 0 0 0 #2980b9, 0 10px 10px rgba(0,0,0,0.3);
         }
         
         #roll-btn:disabled {
-            background-color: #555;
+            background-color: #7f8c8d;
             box-shadow: none;
             cursor: default;
-            transform: translateY(4px);
+            transform: translateY(6px);
+            color: #ccc;
         }
     </style>
 </head>
@@ -88,31 +118,52 @@
     <div id="total-display">0</div>
 
     <div class="dice-container">
-        <div class="die" id="die-0">&nbsp;</div>
-        <div class="die" id="die-1">&nbsp;</div>
-        <div class="die" id="die-2">&nbsp;</div>
-        <div class="die" id="die-3">&nbsp;</div>
+        <div class="scene"><div class="cube" id="die-0">
+            <div class="cube__face cube__face--front face-plus">+</div>
+            <div class="cube__face cube__face--back face-plus">+</div>
+            <div class="cube__face cube__face--right face-minus">-</div>
+            <div class="cube__face cube__face--left face-minus">-</div>
+            <div class="cube__face cube__face--top face-blank">&nbsp;</div>
+            <div class="cube__face cube__face--bottom face-blank">&nbsp;</div>
+        </div></div>
+        <div class="scene"><div class="cube" id="die-1">
+            <div class="cube__face cube__face--front face-plus">+</div>
+            <div class="cube__face cube__face--back face-plus">+</div>
+            <div class="cube__face cube__face--right face-minus">-</div>
+            <div class="cube__face cube__face--left face-minus">-</div>
+            <div class="cube__face cube__face--top face-blank">&nbsp;</div>
+            <div class="cube__face cube__face--bottom face-blank">&nbsp;</div>
+        </div></div>
+        <div class="scene"><div class="cube" id="die-2">
+            <div class="cube__face cube__face--front face-plus">+</div>
+            <div class="cube__face cube__face--back face-plus">+</div>
+            <div class="cube__face cube__face--right face-minus">-</div>
+            <div class="cube__face cube__face--left face-minus">-</div>
+            <div class="cube__face cube__face--top face-blank">&nbsp;</div>
+            <div class="cube__face cube__face--bottom face-blank">&nbsp;</div>
+        </div></div>
+        <div class="scene"><div class="cube" id="die-3">
+            <div class="cube__face cube__face--front face-plus">+</div>
+            <div class="cube__face cube__face--back face-plus">+</div>
+            <div class="cube__face cube__face--right face-minus">-</div>
+            <div class="cube__face cube__face--left face-minus">-</div>
+            <div class="cube__face cube__face--top face-blank">&nbsp;</div>
+            <div class="cube__face cube__face--bottom face-blank">&nbsp;</div>
+        </div></div>
     </div>
 
     <button id="roll-btn">ROLL</button>
 
     <script>
         // --- Configuration ---
-        const faces = [
-            '<span class="face-plus">+</span>', 
-            '<span class="face-minus">-</span>', 
-            '&nbsp;'
-        ];
-        
-        const faceValues = { 
-            '<span class="face-plus">+</span>': 1, 
-            '<span class="face-minus">-</span>': -1, 
-            '&nbsp;': 0 
-        };
-        
         const audioFiles = ['roll1.mp3', 'roll2.mp3', 'roll3.mp3', 'roll4.mp3'];
+        
+        const resultMappings = {
+            '1':  [{ x: 0, y: 0 }, { x: 0, y: 180 }],      
+            '-1': [{ x: 0, y: -90 }, { x: 0, y: 90 }],     
+            '0':  [{ x: -90, y: 0 }, { x: 90, y: 0 }]      
+        };
 
-        // --- DOM Elements ---
         const diceElements = [
             document.getElementById('die-0'),
             document.getElementById('die-1'),
@@ -122,14 +173,24 @@
         const totalDisplay = document.getElementById('total-display');
         const rollBtn = document.getElementById('roll-btn');
 
-        // --- State ---
+        let diceState = [
+            { x: 0, y: 0, speedX: 0, speedY: 0 },
+            { x: 0, y: 0, speedX: 0, speedY: 0 },
+            { x: 0, y: 0, speedX: 0, speedY: 0 },
+            { x: 0, y: 0, speedX: 0, speedY: 0 }
+        ];
+
+        let animationFrameId = null;
         let isRolling = false;
-        // We use this array to store the active Timeout IDs so we can stop them individually
-        let tumbleTimeouts = [null, null, null, null]; 
+        let activeSpinners = [false, false, false, false]; 
 
         // --- Helper Functions ---
-        function getRandomFace() {
-            return faces[Math.floor(Math.random() * faces.length)];
+
+        function playSound() {
+            const filename = audioFiles[Math.floor(Math.random() * audioFiles.length)];
+            const audio = new Audio(filename);
+            audio.volume = 0.6;
+            audio.play().catch(e => console.log("Sound error:", e));
         }
 
         function shuffleArray(array) {
@@ -144,7 +205,6 @@
             const maxVal = 4;
             const ratio = Math.abs(total) / maxVal;
             const wash = Math.round(255 * (1 - ratio));
-
             if (total > 0) {
                 totalDisplay.style.color = `rgb(${wash}, 255, ${wash})`;
                 totalDisplay.innerText = `+${total}`;
@@ -157,69 +217,102 @@
             }
         }
 
-        function playRollSound() {
-            const randomSound = audioFiles[Math.floor(Math.random() * audioFiles.length)];
-            const audio = new Audio(randomSound);
-            audio.volume = 0.5;
-            audio.play().catch(e => console.log("Audio play failed:", e));
+        // --- Smooth Animation Loop ---
+        function animateLoop() {
+            diceElements.forEach((die, index) => {
+                if (activeSpinners[index]) {
+                    diceState[index].x += diceState[index].speedX;
+                    diceState[index].y += diceState[index].speedY;
+                    die.style.transform = `translateZ(-40px) rotateX(${diceState[index].x}deg) rotateY(${diceState[index].y}deg)`;
+                }
+            });
+
+            if (activeSpinners.includes(true)) {
+                animationFrameId = requestAnimationFrame(animateLoop);
+            }
         }
 
-        // --- Recursive Tumble Function ---
-        // This function sets a face, then calls itself again after a random delay
-        function startRandomTumble(dieIndex) {
-            const die = diceElements[dieIndex];
-            
-            // Set random face
-            die.innerHTML = getRandomFace();
+        // --- Main Roll Logic ---
 
-            // Calculate random delay between 20ms and 70ms
-            const randomDelay = Math.floor(Math.random() * 50) + 20;
-
-            // Schedule the next tumble and store ID so we can cancel it later
-            tumbleTimeouts[dieIndex] = setTimeout(() => {
-                startRandomTumble(dieIndex);
-            }, randomDelay);
-        }
-
-        // --- Main Logic ---
-        rollBtn.addEventListener('click', () => {
+        function performRoll() {
             if (isRolling) return;
             isRolling = true;
             rollBtn.disabled = true;
+            rollBtn.innerText = "ROLLING...";
+            totalDisplay.style.color = "#888"; 
 
-            playRollSound();
-
-            // Start independent random loops for all 4 dice
-            diceElements.forEach((die, index) => {
-                startRandomTumble(index);
+            diceElements.forEach(die => {
+                die.style.transition = 'none'; 
+            });
+            
+            activeSpinners = [true, true, true, true];
+            
+            // CHANGED: Greatly reduced spin speed range for a heavier feel
+            diceState.forEach(state => {
+                state.speedX = (Math.random() * 10 + 5) * (Math.random() < 0.5 ? 1 : -1);
+                state.speedY = (Math.random() * 10 + 5) * (Math.random() < 0.5 ? 1 : -1);
             });
 
-            const stopOrder = shuffleArray([0, 1, 2, 3]);
-            const finalResults = [0, 0, 0, 0];
-            let stoppedCount = 0;
+            cancelAnimationFrame(animationFrameId);
+            animateLoop();
 
-            stopOrder.forEach((dieIndex, orderIndex) => {
-                const delay = 300 + (orderIndex * 100);
+            // CHANGED: Increased initial tumble time from 500ms to 1000ms
+            setTimeout(() => {
+                const stopOrder = shuffleArray([0, 1, 2, 3]);
+                const finalResults = [0, 0, 0, 0];
+                let stoppedCount = 0;
 
-                setTimeout(() => {
-                    // Stop the specific random loop for this die
-                    clearTimeout(tumbleTimeouts[dieIndex]);
-                    
-                    const finalFace = getRandomFace();
-                    diceElements[dieIndex].innerHTML = finalFace;
-                    finalResults[dieIndex] = faceValues[finalFace];
-                    
-                    stoppedCount++;
+                stopOrder.forEach((dieIndex, orderIndex) => {
+                    const delay = orderIndex * 200; // Slightly longer stagger between stops
 
-                    if (stoppedCount === 4) {
-                        const total = finalResults.reduce((a, b) => a + b, 0);
-                        updateTotalColor(total);
-                        isRolling = false;
-                        rollBtn.disabled = false;
-                    }
-                }, delay);
-            });
-        });
+                    setTimeout(() => {
+                        const outcomes = [1, -1, 0];
+                        const result = outcomes[Math.floor(Math.random() * outcomes.length)];
+                        finalResults[dieIndex] = result;
+
+                        const possibleFaces = resultMappings[String(result)];
+                        const chosenFace = possibleFaces[Math.floor(Math.random() * possibleFaces.length)];
+
+                        activeSpinners[dieIndex] = false;
+
+                        const currentState = diceState[dieIndex];
+                        let targetBaseX = (Math.ceil(currentState.x / 360) * 360);
+                        let targetBaseY = (Math.ceil(currentState.y / 360) * 360);
+                        
+                        // Ensure enough extra rotation for a smooth, slow landing
+                        targetBaseX += 720;
+                        targetBaseY += 720;
+
+                        const finalX = targetBaseX + chosenFace.x;
+                        const finalY = targetBaseY + chosenFace.y;
+                        
+                        diceState[dieIndex].x = finalX;
+                        diceState[dieIndex].y = finalY;
+
+                        const die = diceElements[dieIndex];
+                        // CHANGED: Increased transition duration to 1.2s for slow landing
+                        die.style.transition = 'transform 1.2s cubic-bezier(0.15, 1, 0.3, 1)'; 
+                        die.style.transform = `translateZ(-40px) rotateX(${finalX}deg) rotateY(${finalY}deg)`;
+
+                        playSound();
+                        stoppedCount++;
+
+                        if (stoppedCount === 4) {
+                            const total = finalResults.reduce((a, b) => a + b, 0);
+                            // Wait for the slower animation to finish before showing total
+                            setTimeout(() => {
+                                updateTotalColor(total);
+                                isRolling = false;
+                                rollBtn.disabled = false;
+                                rollBtn.innerText = "ROLL";
+                            }, 1200);
+                        }
+                    }, delay);
+                });
+            }, 1000); 
+        }
+
+        rollBtn.addEventListener('click', performRoll);
     </script>
 </body>
 </html>
